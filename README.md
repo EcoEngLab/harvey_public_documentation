@@ -5,18 +5,10 @@ large datasets, complex models, or simulations. Harvey, the PawarLab’s
 computing cluster, allows us to run resource-intensive tasks in
 parallel, improving efficiency and reducing processing time.
 
-## Cluster Specifications
+## Cluster specifications
 
-Harvey offers the following:
-
--   **Processor:** Single node with two AMD EPYC 9634 CPUs
--   **Threads:** 168 cores and 336 threads
--   **Memory:** 768GB of RAM, enabling efficient handling of
-    memory-intensive tasks
--   **Storage:** 6.7TB of combined storage across all users
--   **GPU Support:** We have applied to an academic grant from NVIDIA
-    for GPUs to accelerate computing in machine learning and simulation
-    tasks
+See [Harvey status and GPU jobs](files/harvey-status.md) for the dated
+hardware inventory, read-only status checks, and a minimal Slurm GPU job.
 
 ## HPC Basics
 
@@ -32,20 +24,18 @@ You must be given permission to use Harvey. If you would like access
 please contact George Kalogiannis (<g.kalogiannis23@imperial.ac.uk>) or
 Prof. Samraat Pawar (<s.pawar@imperial.ac.uk>).
 
-The permissions you
-have once logging in will depend on your seniority and needs; for
-example, undergraduate and master’s students running parallelised
-simulations will not be granted sudo privileges unless necessary for
-their work.
+Your account's permissions depend on your role. See
+[checking your own access](files/harvey-status.md#check-your-own-access).
 
 To access Harvey, you must be logged in on an Imperial College internet
 connection, or make use of their [unified access
 services](https://www.imperial.ac.uk/admin-services/ict/self-service/connect-communicate/remote-access/unified-access/).
-In a terminal window run:
+In your local terminal, replace `imperial_username` with your Imperial
+short username and run the following. Complete any authentication in
+your terminal or through Imperial's sign-in prompt.
 
 ``` bash
-ssh <imperial_username>@harvey.dept.imperial.ac.uk
-#password is your imperial email password
+ssh imperial_username@harvey.dept.imperial.ac.uk
 ```
 
 Similarly, you can transfer files to and from your computer to Harvey
@@ -58,11 +48,16 @@ get /directory/files # get files from harvey into a local directory
 put /directory/files # put files from local into a harvey directory
 ```
 
-*for former users of the Harvey pre 01/03/2026, you may have difficulties logging in due. In order to rectify. run the following command, then attempt logging in again*
+If SSH shows a first-time host-key prompt, verify the displayed key type
+and fingerprint with George or Imperial ICT through a trusted channel
+before accepting it. If SSH warns that a saved key has changed, stop
+and ask them to confirm the change and advise how to update your saved key.
 
-```bash
-ssh-keygen -R 'harvey.dept.imperial.ac.uk'
-```
+If SSH times out off campus, check that Unified Access (Zscaler) is
+connected. [A previous Harvey access issue](https://github.com/EcoEngLab/harvey_public_documentation/issues/13)
+was traced to a second VPN running alongside Zscaler. If the issue
+persists, use [Imperial's remote access guidance](https://www.imperial.ac.uk/admin-services/ict/self-service/connect-communicate/remote-access/remotely-access-my-college-computer/)
+or ask ICT to check your access.
 
 ## Anaconda and Software
 
@@ -94,35 +89,32 @@ source ../software/anaconda3/bin/activate
 
 ## Scheduling Jobs
 
-Harvey uses SLURM to schedule jobs. This is different to the Imperial
-College HPC’s that use PBS. To schedule a job on Harvey, you should use
-a bash script formatted in the following way:
+Harvey uses Slurm to schedule jobs. The examples below use
+`large_336`, the partition observed on 15 December 2026. Check
+`sinfo` for current partitions and limits before submitting. See the
+[GPU job example](files/harvey-status.md#request-gpus-with-slurm).
 
 ``` bash
 #!/bin/bash
 #SBATCH --time=0-00:30:00     # Maximum time limit (30 minutes)
 #SBATCH --ntasks=1            # Number of tasks
 #SBATCH --cpus-per-task=1     # Number of CPU cores per task
-#SBATCH --mem=300G            # Memory per node
-#SBATCH --partition=large_336 # Must keep this requirement on anything running on Harvey
+#SBATCH --mem=1G              # Memory per node
+#SBATCH --partition=large_336 # Check the live partition name first
 
-**run your code here**
+# Add the command that runs your workload here.
 ```
 
-For array jobs, include the requirements as such: `--array=1-999`.
-Harvey allows for a maximum of 1000 submitted and/or running array jobs
-per user.
+For array jobs, use an option such as `--array=1-10`. Check live
+partition limits and ask the lab administrator about any account or
+array limits. Request the CPU, memory and time that your job needs.
 
-There are no upper limits in the time you can run your job for. The
-`--cpus-per-task` are configured to use the cpu threads, with an upper
-limit of 336 on Harvey, and an upper limit of 760GB of RAM.
-
-Keep in mind, you must use directories relative to the location the bash
-file is being run from in your code. You can then submit this to the
-scheduler using the following command:
+By default, a batch job starts in the directory from which you submit
+it. Use paths that are valid from that directory and submit the script
+with `sbatch`:
 
 ``` bash
-sbatch <bash-file.sh>
+sbatch myjob.sh
 ```
 
 Please refer to the [SLURM
@@ -131,7 +123,7 @@ like to include additional job configurations or for alternative methods
 of scheduling batch jobs, such as directly from the terminal :
 
 ``` bash
-sbatch --job-name=<job name> --ntasks=1 --cpus-per-task=1 --mem=300G --time=00:30:00 
+sbatch --job-name=example --ntasks=1 --cpus-per-task=1 --mem=1G --time=00:30:00 \
        --partition=large_336 --wrap="python myscript.py"
 ```
 
@@ -162,7 +154,7 @@ is unavailable:
 #SBATCH --ntasks=1                  # Number of tasks
 #SBATCH --cpus-per-task=4           # Number of threads
 #SBATCH --mem=4G                    # RAM size
-#SBATCH --partition=large_336       # Harvey partition
+#SBATCH --partition=large_336       # Check the live partition name first
 
 # Load any necessary modules or activate your Python environment
 conda activate myenv    # Activate your personal conda environment if necessary
@@ -233,12 +225,8 @@ sudo rm -r /home/<imperial_username>
 
 # sudo gpasswd -d <imperial_username> sudo # If the user was granted sudo privilages
 ```
-To check what privilages users have, use: 
-
-```bash
-getent group sshd
-getent group sudo
-```
+For read-only checks of your own login and sudo policy, see
+[checking your own access](files/harvey-status.md#check-your-own-access).
 
 ## Assistance
 
